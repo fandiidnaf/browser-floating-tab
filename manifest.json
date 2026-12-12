@@ -1,0 +1,68 @@
+{
+  "manifest_version": 3,
+  "name": "Browser Floating Tab",
+  "version": "1.0.0",
+  "description": "Float any web tab in an Always-on-Top multi-tab Document PiP overlay or standalone popup window, customize horizontal or vertical PiP tabs, and merge all tabs back anytime.",
+  "permissions": [
+    "tabs",
+    "tabGroups",
+    "storage",
+    "declarativeNetRequest",
+    "scripting",
+    "activeTab"
+  ],
+  "host_permissions": [
+    "<all_urls>"
+  ],
+  "icons": {
+    "16": "assets/icons/icon16.png",
+    "48": "assets/icons/icon48.png",
+    "128": "assets/icons/icon128.png"
+  },
+  "action": {
+    "default_title": "Open Browser Floating Tab",
+    "default_icon": {
+      "16": "assets/icons/icon16.png",
+      "48": "assets/icons/icon48.png",
+      "128": "assets/icons/icon128.png"
+    }
+  },
+  "background": {
+    "service_worker": "src/background/service-worker.js",
+    "type": "module"
+  },
+  "commands": {
+    "toggle-float": {
+      "suggested_key": {
+        "default": "Alt+Shift+P"
+      },
+      "description": "Float or dock the active tab"
+    },
+    "merge-all": {
+      "suggested_key": {
+        "default": "Alt+Shift+M"
+      },
+      "description": "Merge all floating tabs back into the main window"
+    }
+  },
+  "content_scripts": [
+    {
+      "matches": ["http://*/*", "https://*/*"],
+      "js": ["src/shared/pip-shell.js", "src/content/tab-controller.js"],
+      "run_at": "document_idle",
+      "all_frames": false
+    },
+    {
+      "matches": ["http://*/*", "https://*/*"],
+      "js": ["src/content/frame-sync.js"],
+      "run_at": "document_idle",
+      "all_frames": true
+    }
+  ],
+  "web_accessible_resources": [
+    {
+      "resources": ["src/content/tab-controller.css", "src/content/pip.css", "assets/icons/*"],
+      "matches": ["<all_urls>"]
+    }
+  ]
+}
