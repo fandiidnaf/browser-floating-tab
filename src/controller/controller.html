@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Browser Floating Tab</title>
+  <link rel="stylesheet" href="controller.css" />
+</head>
+<body>
+  <div class="shell">
+    <header class="topbar">
+      <div class="brand">
+        <img src="../../assets/icons/icon48.png" alt="Browser Floating Tab" class="brand-icon" />
+        <span class="brand-name">Browser Floating Tab</span>
+      </div>
+      <kbd class="kbd" title="Toggle float on active tab">Alt+Shift+P</kbd>
+    </header>
+
+    <section class="section active-section" aria-label="Active tab controls">
+      <div class="section-row">
+        <h2 class="section-title">Active Tab</h2>
+        <span class="state-badge" id="active-state">Normal</span>
+      </div>
+
+      <div class="active-tab-meta">
+        <div id="active-favicon-slot" class="favicon-slot" aria-hidden="true">
+          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="2" y="3" width="12" height="10" rx="2" />
+            <path d="M2 6h12" />
+          </svg>
+        </div>
+        <div class="tab-copy">
+          <div class="tab-title" id="active-title">Loading active tab…</div>
+          <div class="tab-host" id="active-host">—</div>
+        </div>
+      </div>
+
+      <div class="action-bar">
+        <button type="button" class="btn btn-primary" id="btn-pin">
+          <svg class="ico" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="2" y="2.5" width="12" height="11" rx="2" />
+            <rect x="7.5" y="7" width="5" height="4.5" rx="1" fill="currentColor" stroke="none" />
+          </svg>
+          <span id="btn-pin-label">Pin to PiP</span>
+        </button>
+
+        <button type="button" class="btn btn-secondary" id="btn-popup">
+          <svg class="ico" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M9.5 2.5h4v4" />
+            <path d="M13.5 2.5L7.5 8.5" />
+            <path d="M7 3.5H4A1.5 1.5 0 0 0 2.5 5v7A1.5 1.5 0 0 0 4 13.5h7A1.5 1.5 0 0 0 12.5 12V9" />
+          </svg>
+          <span id="btn-popup-label">Pop Out</span>
+        </button>
+
+        <button type="button" class="btn btn-icon hidden" id="btn-dock-current" title="Dock tab back to main window" aria-label="Dock active tab">
+          <svg class="ico" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M3 12.5h10" />
+            <path d="M8 2.5v7" />
+            <path d="M5 6.5l3 3 3-3" />
+          </svg>
+        </button>
+      </div>
+
+      <div class="notice hidden" id="notice-box" role="status"></div>
+    </section>
+
+    <section class="section geometry-section" aria-label="Window geometry and PiP layout">
+      <div class="section-row">
+        <h2 class="section-title">Window Geometry</h2>
+        <span class="mono-spec" id="size-summary">480 × 640</span>
+      </div>
+
+      <div class="segmented" id="preset-grid" role="group" aria-label="Size presets">
+        <button type="button" class="seg-btn" data-preset="mobile">Mobile</button>
+        <button type="button" class="seg-btn active" data-preset="compact">Compact</button>
+        <button type="button" class="seg-btn" data-preset="wide">Wide</button>
+        <button type="button" class="seg-btn" data-preset="custom">Custom</button>
+      </div>
+
+      <div class="controls-grid">
+        <label class="dim-field">
+          <span>W</span>
+          <input type="number" id="input-width" min="280" max="2400" step="10" value="480" aria-label="Window width" />
+        </label>
+        <label class="dim-field">
+          <span>H</span>
+          <input type="number" id="input-height" min="240" max="1600" step="10" value="640" aria-label="Window height" />
+        </label>
+        <label class="select-field" title="Default mode for Alt+Shift+P">
+          <span>Key</span>
+          <select id="select-default-mode" aria-label="Default shortcut mode">
+            <option value="pip">PiP</option>
+            <option value="popup">Popup</option>
+          </select>
+        </label>
+      </div>
+
+      <div class="layout-row">
+        <span class="row-label">PiP Tab Layout</span>
+        <div class="segmented segmented-two" id="layout-grid" role="group" aria-label="PiP tab layout">
+          <button type="button" class="seg-btn active" data-layout="horizontal">Horizontal</button>
+          <button type="button" class="seg-btn" data-layout="vertical">Vertical</button>
+        </div>
+      </div>
+
+      <div class="opacity-row">
+        <label class="opacity-label" for="input-opacity">
+          <span>PiP Opacity</span>
+          <span class="mono-spec" id="opacity-val">100%</span>
+        </label>
+        <input type="range" id="input-opacity" min="0.35" max="1" step="0.05" value="1" />
+      </div>
+
+      <div class="edge-toggles">
+        <label class="toggle-chip">
+          <input type="checkbox" id="chk-edge-global" checked />
+          <span>Edge handle</span>
+        </label>
+        <label class="toggle-chip" id="wrap-edge-site">
+          <input type="checkbox" id="chk-edge-site" checked />
+          <span>Show on this site</span>
+        </label>
+      </div>
+    </section>
+
+    <section class="section ledger-section" aria-label="Floating tabs">
+      <div class="section-row">
+        <div class="ledger-heading">
+          <h2 class="section-title">Floating Tabs</h2>
+          <span class="count-pill" id="floating-count">0</span>
+        </div>
+        <kbd class="kbd" title="Merge all floating tabs">Alt+Shift+M</kbd>
+      </div>
+
+      <ul class="floating-list" id="floating-list">
+        <li class="empty-state">No floating tabs. Pin to PiP or pop out any tab above.</li>
+      </ul>
+    </section>
+
+    <footer class="footer">
+      <button type="button" class="btn btn-merge" id="btn-merge-all" disabled>
+        <svg class="ico" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M4.5 3.5v4a1.5 1.5 0 0 0 1.5 1.5h6.5" />
+          <path d="M10 6.5l2.5 2.5L10 11.5" />
+          <path d="M3 13h10" />
+        </svg>
+        <span>Merge All Tabs</span>
+      </button>
+    </footer>
+  </div>
+
+  <script src="../shared/pip-shell.js"></script>
+  <script type="module" src="controller.js"></script>
+</body>
+</html>
