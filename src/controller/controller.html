@@ -130,7 +130,7 @@
           <h2 class="section-title">Floating Tabs</h2>
           <span class="count-pill" id="floating-count">0</span>
         </div>
-        <kbd class="kbd" title="Merge all floating tabs">Alt+Shift+M</kbd>
+        <kbd class="kbd" title="Dock all floating tabs back to browser">Alt+Shift+M</kbd>
       </div>
 
       <ul class="floating-list" id="floating-list">
@@ -139,17 +139,21 @@
     </section>
 
     <footer class="footer">
-      <button type="button" class="btn btn-merge" id="btn-merge-all" disabled>
+      <button type="button" class="btn btn-merge" id="btn-merge-all" title="Return all floating tabs back to main browser window" disabled>
         <svg class="ico" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <path d="M4.5 3.5v4a1.5 1.5 0 0 0 1.5 1.5h6.5" />
           <path d="M10 6.5l2.5 2.5L10 11.5" />
           <path d="M3 13h10" />
         </svg>
-        <span>Merge All Tabs</span>
+        <span>Dock All Tabs</span>
       </button>
     </footer>
   </div>
 
+  <script src="../shared/runtime-constants.js"></script>
+  <script src="../shared/dom-utils.js"></script>
+  <script src="../shared/pip-shell-popover.js"></script>
+  <script src="../shared/pip-shell-tabs.js"></script>
   <script src="../shared/pip-shell.js"></script>
   <script type="module" src="controller.js"></script>
 </body>
