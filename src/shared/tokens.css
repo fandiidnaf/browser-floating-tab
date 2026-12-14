@@ -1,0 +1,50 @@
+:root,
+:host {
+  color-scheme: light dark;
+  --bft-bg: #f4f5f7;
+  --bft-bg-translucent: rgba(244, 245, 247, 0.94);
+  --bft-surface: #ffffff;
+  --bft-subtle: #eceef2;
+  --bft-hairline: rgba(17, 24, 39, 0.11);
+  --bft-hairline-strong: rgba(17, 24, 39, 0.22);
+  --bft-ink: #111318;
+  --bft-ink-secondary: #4b5563;
+  --bft-muted: #5f6775;
+  --bft-accent: #2563eb;
+  --bft-accent-hover: #1d4ed8;
+  --bft-accent-ink: #ffffff;
+  --bft-accent-tint: rgba(37, 99, 235, 0.12);
+  --bft-popup-ink: #047857;
+  --bft-popup-tint: rgba(4, 120, 87, 0.1);
+  --bft-warn-ink: #b45309;
+  --bft-warn-tint: rgba(180, 83, 9, 0.1);
+  --bft-radius-sm: 6px;
+  --bft-radius-md: 8px;
+  --bft-shadow-sm: 0 1px 2px rgba(17, 24, 39, 0.06);
+  --bft-shadow: 0 12px 28px rgba(17, 24, 39, 0.18);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root,
+  :host {
+    --bft-bg: #111318;
+    --bft-bg-translucent: rgba(17, 19, 24, 0.92);
+    --bft-surface: #181b22;
+    --bft-subtle: #222631;
+    --bft-hairline: rgba(255, 255, 255, 0.09);
+    --bft-hairline-strong: rgba(255, 255, 255, 0.2);
+    --bft-ink: #f1f3f5;
+    --bft-ink-secondary: #a1a9b8;
+    --bft-muted: #8b94a5;
+    --bft-accent: #3b82f6;
+    --bft-accent-hover: #60a5fa;
+    --bft-accent-ink: #ffffff;
+    --bft-accent-tint: rgba(59, 130, 246, 0.18);
+    --bft-popup-ink: #34d399;
+    --bft-popup-tint: rgba(52, 211, 153, 0.14);
+    --bft-warn-ink: #fbbf24;
+    --bft-warn-tint: rgba(251, 191, 36, 0.14);
+    --bft-shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.25);
+    --bft-shadow: 0 14px 32px rgba(0, 0, 0, 0.45);
+  }
+}
