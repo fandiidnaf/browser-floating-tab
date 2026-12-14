@@ -1,5 +1,7 @@
 (() => {
-  if (window === window.top) return;
+  // Only direct child frames of the PiP/Popup host represent the hosted tab.
+  // Nested iframes inside a site (e.g. Google /_/bscframe) must never overwrite lastUrl.
+  if (window === window.top || window.parent !== window.top) return;
 
   const STORAGE_KEY = '__bft_pip_opener_id';
   let openerTabId = null;

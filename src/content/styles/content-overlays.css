@@ -1,0 +1,153 @@
+/* ---------- Parked Tab Backdrop ---------- */
+.bft-parked-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 2147483646;
+  background: var(--bft-bg-translucent);
+  backdrop-filter: blur(8px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+}
+
+.bft-parked-panel {
+  width: 100%;
+  max-width: 400px;
+  background: var(--bft-surface);
+  border: 1px solid var(--bft-hairline-strong);
+  border-radius: 10px;
+  padding: 20px;
+  box-shadow: var(--bft-shadow);
+}
+
+.bft-status-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--bft-accent);
+  margin-bottom: 10px;
+}
+
+.bft-status-row.popup {
+  color: var(--bft-popup-ink);
+}
+
+.bft-status-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--bft-accent);
+}
+
+.bft-status-row.popup .bft-status-dot {
+  background: var(--bft-popup-ink);
+}
+
+.bft-parked-panel h2 {
+  margin: 0 0 6px;
+  font-size: 16px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--bft-ink);
+}
+
+.bft-parked-panel p {
+  margin: 0 0 16px;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--bft-muted);
+}
+
+.bft-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.bft-error-note {
+  margin-top: 10px;
+  font-size: 11.5px;
+  color: var(--bft-warn-ink);
+  line-height: 1.4;
+}
+
+.bft-btn {
+  appearance: none;
+  height: 28px;
+  padding: 0 10px;
+  border-radius: 6px;
+  border: 1px solid var(--bft-hairline-strong);
+  background: var(--bft-subtle);
+  color: var(--bft-ink);
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  transition: background 0.14s ease, border-color 0.14s ease;
+}
+
+.bft-parked-panel .bft-btn {
+  height: 32px;
+  padding: 0 12px;
+  font-size: 12px;
+  border-radius: 6px;
+}
+
+.bft-btn:hover {
+  border-color: var(--bft-ink);
+}
+
+.bft-btn:focus-visible,
+.bft-pill-close:focus-visible {
+  outline: 2px solid var(--bft-accent);
+  outline-offset: 2px;
+}
+
+.bft-btn-primary {
+  background: var(--bft-accent);
+  border-color: var(--bft-accent);
+  color: var(--bft-accent-ink);
+}
+
+.bft-btn-primary:hover {
+  background: var(--bft-accent-hover);
+  border-color: var(--bft-accent-hover);
+}
+
+.bft-btn svg {
+  width: 13px;
+  height: 13px;
+  flex-shrink: 0;
+}
+
+.bft-pill-close {
+  appearance: none;
+  border: none;
+  background: transparent;
+  color: var(--bft-muted);
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border-radius: 6px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.bft-pill-close:hover {
+  background: var(--bft-subtle);
+  color: var(--bft-ink);
+}
+
+.bft-pill-close svg {
+  width: 12px;
+  height: 12px;
+}
