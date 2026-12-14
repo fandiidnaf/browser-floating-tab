@@ -1,6 +1,6 @@
 # Architecture Overview
 
-**Browser Floating Tab** is a zero-build Manifest V3 extension written in pure Vanilla JavaScript (ES Modules in background/controller, classic isolated scripts for content injection), HTML, and CSS.
+**Browser Floating Tab** is a zero-build Manifest V3 extension written in pure Vanilla JavaScript (ES Modules in background and controller, ordered classic scripts for content injection), HTML, and CSS.
 
 ---
 
@@ -8,13 +8,13 @@
 
 ```mermaid
 flowchart LR
-    Action["Toolbar Icon (chrome.action.onClicked)"] --> SW["Background Service Worker<br/>src/background/service-worker.js"]
+    Action["Toolbar Icon / Context Menu"] --> SW["Background Service Worker<br/>src/background/service-worker.js"]
     SW -->|"opens / focuses"| Ctrl["Controller Popup Window<br/>src/controller/controller.html"]
     Ctrl -->|"1-click requestWindow()"| PiP["Document PiP Window<br/>src/shared/pip-shell.js + pip.css"]
-    Page["Web Tab Content Script<br/>src/content/tab-controller.js"] -->|"Right-edge Pin or Popup Top Bar"| PiP
-    PiP -->|"embedded iframes"| Frame["Frame Sync (all_frames)<br/>src/content/frame-sync.js"]
+    Page["Web Tab Content Script<br/>src/content/tab-controller.js"] -->|"Right-edge Pin or Parked Actions"| PiP
+    PiP -->|"direct child iframes"| Frame["Frame Sync (all_frames)<br/>src/content/frame-sync.js"]
     Frame -->|"BFT_FRAME_NAVIGATED"| SW
-    SW -->|"DNR session rules + Tab Groups"| Browser["Brave / Chromium APIs"]
+    SW -->|"DNR session rules + Tab Groups + Context Menus"| Browser["Brave / Chromium APIs"]
 ```
 
 ---
@@ -27,9 +27,8 @@ Chromium and Brave enforce strict constraints around `window.documentPictureInPi
 2. **Extension Side Panels (`chrome.sidePanel`)** are not part of a browser `TabStripModel`; Brave's Document PiP window controller tears down PiP windows spawned from non-tab contexts immediately after creation.
 3. **Solution — Dedicated `type: 'popup'` Controller Window (`src/controller/controller.html`):**
    - Backed by a real `TabStripModel` `WebContents`, so `requestWindow()` executes in **1 click** and stays alive even after `chrome.windows.update(controllerWinId, { state: 'minimized' })`.
+   - Auto-minimizes on `Pin to PiP`, `Pop Out`, and window `blur` (with a launch guard so `requestWindow()` is never interrupted).
    - Acts as an independent PiP host so **every pinned web tab (including Tab 1)** can freely toggle between `PiP ↔ Popup` or `Dock` without taking down other tabs in the PiP container.
-
-*(Web pages also keep the right-edge dock in `tab-controller.js` as a secondary 1-click launcher; if a user launches PiP from a page tab instead of the Controller, that tab acts as `pipHostTabId`.)*
 
 ---
 
@@ -39,11 +38,11 @@ Chromium and Brave enforce strict constraints around `window.documentPictureInPi
 stateDiagram-v2
     [*] --> NormalTab
     NormalTab --> PinnedPiP : "Pin to PiP (Controller / Edge Dock)"
-    NormalTab --> StandalonePopup : "Pop Out (Controller / Edge Dock)"
+    NormalTab --> StandalonePopup : "Pop Out (Controller / Edge Dock / Context Menu)"
     PinnedPiP --> StandalonePopup : "Move to Popup (PiP Bar / Controller)"
-    StandalonePopup --> PinnedPiP : "Pin to PiP (32px Popup Top Bar / Controller)"
-    PinnedPiP --> NormalTab : "Dock / Close PiP / Merge All"
-    StandalonePopup --> NormalTab : "Dock / Close Popup / Merge All"
+    StandalonePopup --> PinnedPiP : "Pin to PiP (Controller / Join Active PiP)"
+    PinnedPiP --> NormalTab : "Dock / Close PiP / Dock All Tabs"
+    StandalonePopup --> NormalTab : "Dock / Close Popup / Dock All Tabs"
 ```
 
 ### Session Registry (`chrome.storage.session`)
@@ -65,29 +64,31 @@ stateDiagram-v2
 - `bft_pip_host_tab_id`: Tab ID owning the active Document PiP window (`controllerTabId` or a webpage `tabId`).
 - `bft_controller_window_id` / `bft_controller_tab_id`: Singleton Controller window tracking so clicking the toolbar icon restores/focuses instead of opening duplicates.
 
-All background mutations run through `withStateLock()` to serialize concurrent `tabs` / `windows` events cleanly.
+All background mutations run through `withStateLock()` in `src/background/state.js` to serialize concurrent `tabs` / `windows` events cleanly. `joinExistingPip()` verifies live PiP host availability via `PING_PIP_WINDOW` and rolls back parked tab state if `ADD_TAB_TO_PIP` fails or the PiP window closed prematurely.
 
 ---
 
-## 4. Multi-Tab PiP Shell (`src/shared/pip-shell.js` & `src/content/pip.css`)
+## 4. Multi-Tab PiP Shell & Direct Child Frame Sync
 
-Both `controller.js` and `tab-controller.js` share the same PiP shell factory (`window.__BFT_CREATE_PIP_SHELL`):
-
-- **Horizontal Layout (`.layout-horizontal`):** `36px` top bar with scrollable tab pills, `+` Tab Picker button, and right-aligned tools (`Reload`, `Layout`, `Popup`, `Settings`, `Dock`).
-- **Vertical Layout (`.layout-vertical`):** `44px` left icon rail positioned `position: absolute; top: 36px; left: 0; bottom: 0` over a `padding-left: 44px` stage. Hovering the rail expands it to `196px` smoothly (`z-index: 25`) without causing iframe reflow.
-- **`+` Tab Picker (`LIST_AVAILABLE_TABS`):** Lists all open `http/https` tabs in normal windows not already in PiP; clicking an entry fires `JOIN_EXISTING_PIP` and appends its `<iframe>` (`name="BFT_PIP_FRAME:<tabId>"`).
-- **Iframe Navigation Sync (`src/content/frame-sync.js`):** Runs in `all_frames: true`. Subframes matching `window.name` (`BFT_PIP_FRAME:<tabId>`) or stored `sessionStorage` key report `popstate`, `hashchange`, `pushState`, `replaceState`, and `load` URLs back via `BFT_FRAME_NAVIGATED` so `Dock` and `Move to Popup` open the latest navigated page.
+- **Shared PiP Shell (`src/shared/pip-shell*.js` & `src/content/pip.css`):**
+  - **Horizontal Layout (`.layout-horizontal`):** `36px` top bar with scrollable tab pills, `+` Tab Picker button, and right-aligned tools (`Reload`, `Layout`, `Popup`, `Settings`, `Dock`).
+  - **Vertical Layout (`.layout-vertical`):** `44px` left icon rail (`position: absolute; top: 36px; left: 0; bottom: 0`) over a `padding-left: 44px` stage; expands on hover (`196px`) without iframe reflow.
+  - **`+` Tab Picker (`LIST_AVAILABLE_TABS`):** Lists open `http/https` tabs in normal windows not already in PiP; clicking an entry fires `JOIN_EXISTING_PIP`.
+- **Direct Child Frame Sync (`src/content/frame-sync.js`):**
+  - Runs in `all_frames: true` but exits immediately unless `window !== window.top && window.parent === window.top`. This guarantees nested hidden subframes inside web apps (such as Google's `/_/bscframe`) never overwrite `lastUrl`.
+- **Native Standalone Popup (`Pop Out`):**
+  - Moves the live `tabId` directly into a clean `type: 'popup'` window without injecting an overlay bar over site headers, preserving full first-party cookies and `Sec-Fetch-Dest: document`.
 
 ---
 
 ## 5. Session-Scoped Header Stripping (`declarativeNetRequest`)
 
-While `pipHostTabId` is non-null or any entry has `mode === 'pip'`, `syncDnrRules()` activates session rule `9001` (`resourceTypes: ["sub_frame"]`) to remove:
+While `pipHostTabId` is non-null or any entry has `mode === 'pip'`, `syncDnrRules()` in `src/background/dnr.js` activates session rule `9001` (`resourceTypes: ["sub_frame"]`) to remove:
 - `x-frame-options`
 - `content-security-policy`
 - `content-security-policy-report-only`
 
-When the PiP session ends or all tabs dock, the session rule is removed immediately so normal browsing remains untouched.
+When the PiP session ends or all tabs dock/move to Popup, the session rule is removed immediately so normal browsing and Popup windows remain untouched.
 
 ---
 
@@ -95,33 +96,64 @@ When the PiP session ends or all tabs dock, the session rule is removed immediat
 
 ```text
 browser-floating-tab/
+├── .github/workflows/
+│   ├── ci.yml
+│   └── release.yml
 ├── LICENSE
 ├── README.md
 ├── manifest.json
-├── assets/
-│   └── icons/
-│       ├── icon16.png
-│       ├── icon48.png
-│       └── icon128.png
+├── package.json
+├── assets/icons/
 ├── docs/
 │   ├── ARCHITECTURE.md
 │   └── images/
-│       ├── controller-dark.png
-│       ├── controller-light.png
-│       └── pip-vertical.png
-└── src/
-    ├── background/
-    │   └── service-worker.js
-    ├── content/
-    │   ├── frame-sync.js
-    │   ├── pip.css
-    │   ├── tab-controller.css
-    │   └── tab-controller.js
-    ├── controller/
-    │   ├── controller.css
-    │   ├── controller.html
-    │   └── controller.js
-    └── shared/
-        ├── constants.js
-        └── pip-shell.js
+├── src/
+│   ├── background/
+│   │   ├── context-menu.js
+│   │   ├── dnr.js
+│   │   ├── pip-manager.js
+│   │   ├── popup-manager.js
+│   │   ├── service-worker.js
+│   │   ├── state.js
+│   │   └── tab-parking.js
+│   ├── content/
+│   │   ├── styles/
+│   │   │   ├── content-overlays.css
+│   │   │   ├── edge-dock.css
+│   │   │   ├── pip-bar.css
+│   │   │   ├── pip-overlays.css
+│   │   │   └── pip-rail.css
+│   │   ├── edge-dock.js
+│   │   ├── frame-sync.js
+│   │   ├── overlays.js
+│   │   ├── pip-host.js
+│   │   ├── pip.css
+│   │   ├── shadow-ui.js
+│   │   ├── tab-controller.css
+│   │   └── tab-controller.js
+│   ├── controller/
+│   │   ├── styles/
+│   │   │   ├── layout.css
+│   │   │   └── ledger.css
+│   │   ├── controller-pip.js
+│   │   ├── controller-render.js
+│   │   ├── controller.css
+│   │   ├── controller.html
+│   │   └── controller.js
+│   └── shared/
+│       ├── constants.js
+│       ├── dom-utils.js
+│       ├── pip-shell-popover.js
+│       ├── pip-shell-tabs.js
+│       ├── pip-shell.js
+│       ├── runtime-constants.js
+│       └── tokens.css
+└── tests/
+    ├── helpers/chrome-mock.js
+    ├── background-state.test.js
+    ├── context-menu.test.js
+    ├── frame-sync.test.js
+    ├── pip-lifecycle.test.js
+    ├── pip-shell.test.js
+    └── popup-lifecycle.test.js
 ```
