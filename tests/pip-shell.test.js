@@ -193,3 +193,48 @@ test('pip-shell manages multi-tab frames, metadata sync, layout, and opacity', (
   assert.equal(remaining, 1);
   assert.equal(shell.getTabs()[0].tabId, 2);
 });
+
+test('pip-shell tracks per-tab back/forward state, disabled buttons, and URL fallback', async () => {
+  const win = createStubWindow();
+  const historyCalls = [];
+  const shell = globalThis.__BFT_CREATE_PIP_SHELL(
+    win,
+    { pipOpacity: 1, pipTabLayout: 'horizontal' },
+    {
+      async onNavigateHistory(tabId, delta) {
+        historyCalls.push({ tabId, delta });
+        return { ok: false, fallback: true };
+      },
+    }
+  );
+
+  shell.addTab({ tabId: 10, url: 'https://pub.dev/', title: 'pub.dev' });
+  const btnBack = win.document.body.querySelector('#pip-btn-back');
+  const btnForward = win.document.body.querySelector('#pip-btn-forward');
+  assert.equal(btnBack.disabled, true);
+  assert.equal(btnForward.disabled, true);
+
+  shell.updateHistoryState({ tabId: 10, url: 'https://pub.dev/packages/http', title: 'http' });
+  assert.equal(btnBack.disabled, false);
+  assert.equal(btnForward.disabled, true);
+
+  // Trigger back button click -> fallback updates iframe src and enables Forward
+  for (const fn of btnBack.listeners.get('click') || []) {
+    await fn();
+  }
+  await new Promise((r) => setTimeout(r, 0));
+  assert.deepEqual(historyCalls, [{ tabId: 10, delta: -1 }]);
+  assert.equal(btnBack.disabled, true);
+  assert.equal(btnForward.disabled, false);
+  const frame = win.document.body.querySelector('.pip-frame[data-tab-id="10"]');
+  assert.equal(frame.src, 'https://pub.dev/');
+
+  // Trigger forward button click
+  for (const fn of btnForward.listeners.get('click') || []) {
+    await fn();
+  }
+  await new Promise((r) => setTimeout(r, 0));
+  assert.equal(frame.src, 'https://pub.dev/packages/http');
+  assert.equal(btnBack.disabled, false);
+  assert.equal(btnForward.disabled, true);
+});

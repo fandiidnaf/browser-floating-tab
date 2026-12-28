@@ -237,9 +237,9 @@ export function createChromeMock(options = {}) {
         const t = tabs.get(tabId);
         if (t) t.groupId = -1;
       },
-      async sendMessage(tabId, payload) {
+      async sendMessage(tabId, payload, options) {
         if (tabMessageHandlers.has(tabId)) {
-          return tabMessageHandlers.get(tabId)(payload);
+          return tabMessageHandlers.get(tabId)(payload, options);
         }
         return { ok: true };
       },
