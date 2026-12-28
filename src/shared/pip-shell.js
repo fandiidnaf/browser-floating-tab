@@ -19,7 +19,14 @@
     return btn;
   }
 
-  window.__BFT_CREATE_PIP_SHELL = function createPipShell(win, initialSettings, callbacks) {
+  function isEditableTarget(target) {
+    if (!target || typeof target !== 'object') return false;
+    const tag = String(target.tagName || '').toUpperCase();
+    if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return true;
+    return Boolean(target.isContentEditable);
+  }
+
+  window.__BFT_CREATE_PIP_SHELL = function createPipShell(win, initialSettings, callbacks = {}) {
     const doc = win.document;
     doc.head.innerHTML = '';
     doc.body.innerHTML = '';
@@ -40,12 +47,58 @@
       },
     };
 
+    const historyByTabId = new Map();
+
+    function ensureHistory(tabId, initialUrl) {
+      if (!historyByTabId.has(tabId)) {
+        historyByTabId.set(tabId, {
+          stack: initialUrl ? [initialUrl] : [],
+          index: initialUrl ? 0 : -1,
+          navCanGoBack: null,
+          navCanGoForward: null,
+        });
+      }
+      return historyByTabId.get(tabId);
+    }
+
+    function getHistoryFlags(tabId) {
+      const hist = historyByTabId.get(tabId);
+      if (!hist) return { canGoBack: false, canGoForward: false };
+      return {
+        canGoBack: hist.index > 0 || Boolean(hist.navCanGoBack),
+        canGoForward: (hist.index >= 0 && hist.index < hist.stack.length - 1) || Boolean(hist.navCanGoForward),
+      };
+    }
+
     const shell = doc.createElement('div');
     shell.className = `pip-shell ${state.settings.pipTabLayout === 'vertical' ? 'layout-vertical' : 'layout-horizontal'}`;
     shell.id = 'pip-shell';
 
     const bar = doc.createElement('div');
     bar.className = 'pip-bar';
+
+    const nav = doc.createElement('div');
+    nav.className = 'pip-nav';
+
+    const btnBack = createToolButton(doc, {
+      className: 'tool-btn icon-only',
+      title: 'Back (Cmd+[ or Alt+Left)',
+      svgMarkup: '<path d="M10 3.5L5.5 8l4.5 4.5"/>',
+    });
+    btnBack.id = 'pip-btn-back';
+    btnBack.disabled = true;
+    btnBack.setAttribute('aria-label', 'Go back');
+
+    const btnForward = createToolButton(doc, {
+      className: 'tool-btn icon-only',
+      title: 'Forward (Cmd+] or Alt+Right)',
+      svgMarkup: '<path d="M6 3.5L10.5 8 6 12.5"/>',
+    });
+    btnForward.id = 'pip-btn-forward';
+    btnForward.disabled = true;
+    btnForward.setAttribute('aria-label', 'Go forward');
+
+    nav.append(btnBack, btnForward);
 
     const barTitle = doc.createElement('div');
     barTitle.className = 'pip-bar-title';
@@ -120,6 +173,44 @@
       settingsPopover?.syncOpacityControls(val);
     }
 
+    function syncNavButtons() {
+      const { canGoBack, canGoForward } = state.activeTabId
+        ? getHistoryFlags(state.activeTabId)
+        : { canGoBack: false, canGoForward: false };
+      btnBack.disabled = !canGoBack;
+      btnForward.disabled = !canGoForward;
+    }
+
+    async function navigateHistory(delta, targetTabId = state.activeTabId, { skipRemote = false } = {}) {
+      const tabId = targetTabId || state.activeTabId;
+      if (!tabId) return;
+      const flags = getHistoryFlags(tabId);
+      if (delta === -1 && !flags.canGoBack) return;
+      if (delta === 1 && !flags.canGoForward) return;
+
+      const hist = historyByTabId.get(tabId);
+      const res = skipRemote
+        ? { ok: false, fallback: true }
+        : await callbacks.onNavigateHistory?.(tabId, delta);
+
+      // Fallback to direct iframe.src navigation when frame-sync cannot use native history
+      // (for example inside Document PiP windows where history.length stays 0/1).
+      if ((!res || res.fallback) && hist) {
+        const nextIndex = hist.index + delta;
+        if (nextIndex >= 0 && nextIndex < hist.stack.length) {
+          const targetUrl = hist.stack[nextIndex];
+          const frame = stage.querySelector(`.pip-frame[data-tab-id="${tabId}"]`);
+          if (frame && targetUrl) {
+            hist.index = nextIndex;
+            const tab = state.tabs.find((t) => t.tabId === tabId);
+            if (tab) tab.url = targetUrl;
+            frame.src = targetUrl;
+            syncNavButtons();
+          }
+        }
+      }
+    }
+
     settingsPopover = createSettingsPopover(doc, win, state, {
       onLayoutChange: applyLayout,
       onOpacityChange: applyOpacity,
@@ -128,7 +219,7 @@
 
     const tabPicker = createTabPickerPopover(doc, state, vRail, callbacks);
 
-    bar.append(barTitle, hTabsWrap, tools);
+    bar.append(nav, barTitle, hTabsWrap, tools);
     shell.append(bar, vRail, stage, settingsPopover.element, tabPicker.element);
     doc.body.appendChild(shell);
 
@@ -147,7 +238,16 @@
         },
         callbacks,
       });
+      syncNavButtons();
     }
+
+    btnBack.addEventListener('click', () => {
+      navigateHistory(-1);
+    });
+
+    btnForward.addEventListener('click', () => {
+      navigateHistory(1);
+    });
 
     btnReload.addEventListener('click', () => {
       if (!state.activeTabId) return;
@@ -199,17 +299,35 @@
       }
     });
 
+    doc.addEventListener('keydown', (e) => {
+      if (isEditableTarget(e.target)) return;
+      const cmdBack = e.metaKey && !e.shiftKey && !e.altKey && e.key === '[';
+      const cmdFwd = e.metaKey && !e.shiftKey && !e.altKey && e.key === ']';
+      const altBack = e.altKey && !e.metaKey && !e.ctrlKey && e.key === 'ArrowLeft';
+      const altFwd = e.altKey && !e.metaKey && !e.ctrlKey && e.key === 'ArrowRight';
+
+      if (cmdBack || altBack) {
+        e.preventDefault();
+        navigateHistory(-1);
+      } else if (cmdFwd || altFwd) {
+        e.preventDefault();
+        navigateHistory(1);
+      }
+    });
+
     return {
       addTab(tab, { focus = true } = {}) {
         if (!tab || !tab.tabId) return;
         if (!state.tabs.some((t) => t.tabId === tab.tabId)) {
           state.tabs.push(tab);
+          ensureHistory(tab.tabId, tab.url);
         }
         if (focus) state.activeTabId = tab.tabId;
         render();
       },
       removeTab(tabId) {
         state.tabs = state.tabs.filter((t) => t.tabId !== tabId);
+        historyByTabId.delete(tabId);
         if (state.activeTabId === tabId) {
           state.activeTabId = state.tabs[0]?.tabId ?? null;
         }
@@ -221,6 +339,53 @@
           state.activeTabId = tabId;
           render();
         }
+      },
+      updateHistoryState({ tabId, url, title, navType, canGoBack, canGoForward } = {}) {
+        if (!tabId) return;
+        const tab = state.tabs.find((t) => t.tabId === tabId);
+        if (!tab) return;
+
+        const hist = ensureHistory(tabId, tab.url);
+        if (typeof canGoBack === 'boolean') hist.navCanGoBack = canGoBack;
+        if (typeof canGoForward === 'boolean') hist.navCanGoForward = canGoForward;
+
+        if (url) {
+          tab.url = url;
+          if (hist.stack.length === 0) {
+            hist.stack.push(url);
+            hist.index = 0;
+          } else if (navType === 'replaceState') {
+            hist.stack[hist.index] = url;
+          } else if (url === hist.stack[hist.index]) {
+            // No stack position change.
+          } else if (hist.index > 0 && url === hist.stack[hist.index - 1]) {
+            hist.index -= 1;
+          } else if (hist.index < hist.stack.length - 1 && url === hist.stack[hist.index + 1]) {
+            hist.index += 1;
+          } else {
+            hist.stack = hist.stack.slice(0, hist.index + 1);
+            hist.stack.push(url);
+            hist.index = hist.stack.length - 1;
+          }
+        }
+
+        if (title) {
+          tab.title = title;
+        }
+
+        if (tabId === state.activeTabId) {
+          syncNavButtons();
+          if (title) {
+            barTitleText.textContent = title;
+            doc.title = `${title} · PiP`;
+          }
+        }
+      },
+      getHistoryState(tabId = state.activeTabId) {
+        return getHistoryFlags(tabId);
+      },
+      navigateHistory(delta, tabId = state.activeTabId, options = {}) {
+        return navigateHistory(delta, tabId, options);
       },
       syncMetadata(list) {
         let changed = false;

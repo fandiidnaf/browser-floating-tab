@@ -109,6 +109,11 @@ export function createControllerPipManager({ onStateSync, onSettingsPersist, onN
         }
         await onStateSync();
       },
+      onNavigateHistory: async (tabId, delta) => {
+        return chrome.runtime
+          .sendMessage({ type: MSG.PIP_NAVIGATE_HISTORY, tabId, delta })
+          .catch(() => ({ ok: false, fallback: true }));
+      },
       onMoveToPopup: async (tabId, lastUrl) => {
         removeLocalPipTab(tabId);
         const res = await chrome.runtime.sendMessage({
@@ -217,6 +222,21 @@ export function createControllerPipManager({ onStateSync, onSettingsPersist, onN
 
       case MSG.UPDATE_PIP_SETTINGS:
         if (msg.settings) pipShell?.updateSettings(msg.settings);
+        return { ok: true };
+
+      case MSG.FRAME_HISTORY_STATE:
+        pipShell?.updateHistoryState({
+          tabId: msg.openerTabId,
+          url: msg.url,
+          title: msg.title,
+          navType: msg.navType,
+          canGoBack: msg.canGoBack,
+          canGoForward: msg.canGoForward,
+        });
+        return { ok: true };
+
+      case MSG.PIP_HOST_NAVIGATE_HISTORY:
+        pipShell?.navigateHistory(msg.delta === 1 ? 1 : -1, msg.openerTabId, { skipRemote: true });
         return { ok: true };
 
       case MSG.CLOSE_PIP_SESSION:

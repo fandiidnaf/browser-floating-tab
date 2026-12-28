@@ -74,6 +74,10 @@
           }
           await onSync();
         },
+        onNavigateHistory: async (tabId, delta) => {
+          const res = await sendMessage({ type: MSG.PIP_NAVIGATE_HISTORY, tabId, delta });
+          return res || { ok: false, fallback: true };
+        },
         onMoveToPopup: async (tabId, lastUrl) => {
           const res = await sendMessage({
             type: MSG.UNPIN_TO_POPUP,
@@ -171,6 +175,12 @@
       },
       updateSettings(settings) {
         pipShell?.updateSettings(settings);
+      },
+      updateHistoryState(state) {
+        pipShell?.updateHistoryState(state);
+      },
+      navigateHistory(delta, tabId, options) {
+        return pipShell?.navigateHistory(delta, tabId, options);
       },
     };
   }

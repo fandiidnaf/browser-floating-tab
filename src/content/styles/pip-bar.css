@@ -42,6 +42,15 @@ body {
   z-index: 30;
 }
 
+.pip-nav {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  flex-shrink: 0;
+  padding-right: 4px;
+  border-right: 1px solid var(--pip-hairline);
+}
+
 .pip-bar-title {
   display: none;
   align-items: center;
@@ -218,10 +227,15 @@ body {
   cursor: pointer;
 }
 
-.tool-btn:hover {
+.tool-btn:hover:not(:disabled) {
   background: var(--pip-tab);
   border-color: var(--pip-hairline);
   color: var(--pip-ink);
+}
+
+.tool-btn:disabled {
+  opacity: 0.36;
+  cursor: not-allowed;
 }
 
 .tool-btn.active {
