@@ -3,7 +3,7 @@
 
   const { MSG } = globalThis.__BFT_CONSTANTS;
   const { getHostname } = globalThis.__BFT_DOM_UTILS;
-  const { clearHostUi, getMount, getShadowRoot } = globalThis.__BFT_SHADOW_UI;
+  const { clearHostUi, getMount, getShadowRoot, setCleanup, setPopupTopOffset } = globalThis.__BFT_SHADOW_UI;
 
   function showEdgeError(tabState, message, callbacks) {
     showEdgeDock(tabState, { expanded: true }, callbacks);
@@ -21,6 +21,8 @@
   }
 
   function showEdgeDock(tabState, { expanded = false } = {}, callbacks = {}) {
+    setCleanup(null);
+    setPopupTopOffset(false);
     const host = getHostname(window.location.href);
     const disabledHosts = tabState.settings.disabledHosts || [];
     const isHostingOtherTabs = tabState.isPipHost && tabState.pipTabCount > 0;

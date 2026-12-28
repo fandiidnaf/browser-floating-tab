@@ -3,6 +3,31 @@
 
   let shadowHost = null;
   let shadowRoot = null;
+  let savedRootPaddingTop = null;
+  let activeCleanup = null;
+
+  function setPopupTopOffset(enabled) {
+    const root = document.documentElement;
+    if (!root) return;
+    if (enabled) {
+      if (savedRootPaddingTop === null) {
+        savedRootPaddingTop = root.style.paddingTop || '';
+      }
+      root.style.paddingTop = '32px';
+    } else if (savedRootPaddingTop !== null) {
+      root.style.paddingTop = savedRootPaddingTop;
+      savedRootPaddingTop = null;
+    }
+  }
+
+  function setCleanup(fn) {
+    if (typeof activeCleanup === 'function') {
+      try {
+        activeCleanup();
+      } catch {}
+    }
+    activeCleanup = typeof fn === 'function' ? fn : null;
+  }
 
   function ensureShadowRoot() {
     if (shadowRoot && document.documentElement.contains(shadowHost)) {
@@ -36,6 +61,8 @@
   }
 
   function clearHostUi() {
+    setCleanup(null);
+    setPopupTopOffset(false);
     if (!shadowRoot) return;
     const mount = shadowRoot.getElementById('bft-ui-mount');
     if (mount) mount.innerHTML = '';
@@ -46,5 +73,7 @@
     getMount,
     getShadowRoot,
     clearHostUi,
+    setPopupTopOffset,
+    setCleanup,
   };
 })();

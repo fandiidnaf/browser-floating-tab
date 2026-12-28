@@ -3,9 +3,9 @@
   window.__BFT_CONTROLLER_LOADED__ = true;
 
   const { DEFAULT_SETTINGS, MSG } = globalThis.__BFT_CONSTANTS;
-  const { clearHostUi, getShadowRoot } = globalThis.__BFT_SHADOW_UI;
+  const { getShadowRoot } = globalThis.__BFT_SHADOW_UI;
   const { showEdgeDock, showEdgeError } = globalThis.__BFT_EDGE_DOCK;
-  const { showParkedOverlay } = globalThis.__BFT_CONTENT_OVERLAYS;
+  const { showParkedOverlay, showPopupTopBar } = globalThis.__BFT_CONTENT_OVERLAYS;
   const { createPipHost } = globalThis.__BFT_CONTENT_PIP_HOST;
 
   let myTabId = null;
@@ -86,8 +86,11 @@
         onSwitchMode: handleMoveToPopup,
       });
     } else if (mode === 'popup') {
-      // Native popup window runs top-level without any top bar covering web headers.
-      clearHostUi();
+      showPopupTopBar({
+        pipSessionActive: tabState.pipSessionActive,
+        onToPip: handlePinAction,
+        onDock: handleDock,
+      });
     } else {
       showEdgeDock(tabState, {}, edgeCallbacks);
     }
@@ -146,6 +149,21 @@
             tabState.settings = { ...tabState.settings, ...msg.settings };
             pipHost.updateSettings(msg.settings);
           }
+          return { ok: true };
+
+        case MSG.FRAME_HISTORY_STATE:
+          pipHost.updateHistoryState({
+            tabId: msg.openerTabId,
+            url: msg.url,
+            title: msg.title,
+            navType: msg.navType,
+            canGoBack: msg.canGoBack,
+            canGoForward: msg.canGoForward,
+          });
+          return { ok: true };
+
+        case MSG.PIP_HOST_NAVIGATE_HISTORY:
+          pipHost.navigateHistory(msg.delta === 1 ? 1 : -1, msg.openerTabId, { skipRemote: true });
           return { ok: true };
 
         case MSG.CLOSE_PIP_SESSION:
