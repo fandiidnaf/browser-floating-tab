@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Browser Floating Tab",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "Float any web tab in an Always-on-Top multi-tab Document PiP overlay or standalone popup window, customize horizontal or vertical PiP tabs, and merge all tabs back anytime.",
   "permissions": [
     "tabs",
