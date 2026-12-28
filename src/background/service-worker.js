@@ -80,7 +80,10 @@ export async function buildExtensionState() {
         tabId,
         mode: entry.mode,
         isHost: tabId === hostTabId,
-        title: tab.title || entry.title || 'Untitled Tab',
+        title:
+          entry.mode === 'pip'
+            ? entry.title || tab.title || 'Untitled Tab'
+            : tab.title || entry.title || 'Untitled Tab',
         url: entry.lastUrl || tab.url,
         favIconUrl: tab.favIconUrl || entry.favIconUrl || '',
       });
@@ -226,6 +229,55 @@ export function createMessageHandler() {
         await sendMessageToTab(msg.tabId, { type: MSG.HIGHLIGHT_EDGE_TRIGGER });
         return { ok: true };
 
+      case MSG.PIP_NAVIGATE_HISTORY: {
+        const targetId = Number(msg.tabId);
+        const delta = msg.delta === 1 ? 1 : -1;
+        if (!targetId) return { ok: false, fallback: true };
+
+        const floatingTabs = await getFloatingTabs();
+        const entry = floatingTabs[targetId];
+        if (!entry || entry.mode !== 'pip') {
+          return { ok: false, fallback: true };
+        }
+
+        const frameHostTabId = entry.frameHostTabId ?? (await getPipHostTabId());
+        const frameId = entry.frameId;
+
+        if (!frameHostTabId || typeof frameId !== 'number') {
+          return { ok: false, fallback: true };
+        }
+
+        try {
+          const res = await chrome.tabs.sendMessage(
+            frameHostTabId,
+            { type: MSG.FRAME_HISTORY_GO, delta },
+            { frameId }
+          );
+          if (res?.ok && res?.navigated !== false) {
+            return { ok: true, delivered: true };
+          }
+          return { ok: false, fallback: true };
+        } catch {
+          return { ok: false, fallback: true };
+        }
+      }
+
+      case MSG.FRAME_HISTORY_REQUEST: {
+        const targetId = Number(msg.openerTabId);
+        const delta = msg.delta === 1 ? 1 : -1;
+        if (!targetId) return { ok: false };
+
+        const hostTabId = await getPipHostTabId();
+        if (!hostTabId) return { ok: false };
+
+        await sendToHostTab(hostTabId, {
+          type: MSG.PIP_HOST_NAVIGATE_HISTORY,
+          openerTabId: targetId,
+          delta,
+        }).catch(() => {});
+        return { ok: true };
+      }
+
       case MSG.FRAME_NAVIGATED: {
         const targetId = Number(msg.openerTabId);
         if (!targetId || !isHttpUrl(msg.url)) return { ok: false };
@@ -235,14 +287,35 @@ export function createMessageHandler() {
             return { ok: false, ignored: true };
           }
         } catch {}
+
+        const frameHostTabId = sender?.tab?.id ?? null;
+        const frameId = typeof sender?.frameId === 'number' ? sender.frameId : null;
+        let hostTabIdForState = null;
+
         await withStateLock(async () => {
           const floatingTabs = await getFloatingTabs();
           if (floatingTabs[targetId]) {
-            floatingTabs[targetId].lastUrl = msg.url;
-            if (msg.title) floatingTabs[targetId].title = msg.title;
+            const entry = floatingTabs[targetId];
+            entry.lastUrl = msg.url;
+            if (msg.title) entry.title = msg.title;
+            if (frameHostTabId != null) entry.frameHostTabId = frameHostTabId;
+            if (frameId != null) entry.frameId = frameId;
             await setFloatingTabs(floatingTabs);
+            hostTabIdForState = await getPipHostTabId();
           }
         });
+
+        if (hostTabIdForState) {
+          sendToHostTab(hostTabIdForState, {
+            type: MSG.FRAME_HISTORY_STATE,
+            openerTabId: targetId,
+            url: msg.url,
+            title: msg.title || '',
+            navType: msg.navType || 'load',
+            canGoBack: typeof msg.canGoBack === 'boolean' ? msg.canGoBack : null,
+            canGoForward: typeof msg.canGoForward === 'boolean' ? msg.canGoForward : null,
+          }).catch(() => {});
+        }
         return { ok: true };
       }
 
