@@ -76,8 +76,10 @@ All background mutations run through `withStateLock()` in `src/background/state.
   - **`+` Tab Picker (`LIST_AVAILABLE_TABS`):** Lists open `http/https` tabs in normal windows not already in PiP; clicking an entry fires `JOIN_EXISTING_PIP`.
 - **Direct Child Frame Sync (`src/content/frame-sync.js`):**
   - Runs in `all_frames: true` but exits immediately unless `window !== window.top && window.parent === window.top`. This guarantees nested hidden subframes inside web apps (such as Google's `/_/bscframe`) never overwrite `lastUrl`.
-- **Native Standalone Popup (`Pop Out`):**
-  - Moves the live `tabId` directly into a clean `type: 'popup'` window without injecting an overlay bar over site headers, preserving full first-party cookies and `Sec-Fetch-Dest: document`.
+  - Reports `{ url, title, navType, canGoBack, canGoForward }` on load, SPA history changes, and `currententrychange`; the service worker stores the iframe's own `frameHostTabId` + `frameId` (in Brave/Chromium, Document PiP windows have a distinct `tab.id`) and always forwards `BFT_FRAME_HISTORY_STATE` to `getPipHostTabId()`.
+  - Handles `BFT_FRAME_HISTORY_GO` via `window.history.go(delta)` when native iframe history is available; inside Document PiP windows where iframe `history.length` stays `0`/`1`, it reports `navigated: false` / emits `BFT_FRAME_HISTORY_REQUEST` so `pip-shell.js` navigates its per-tab URL stack directly via `iframe.src`. Also provides scroll-aware trackpad horizontal wheel swipe, `24px` left/right edge drag swipe with chevron feedback, and `Cmd+[/]` / `Alt+ArrowLeft/Right` shortcuts.
+- **Collapsible Popup Top Bar (`src/content/overlays.js`):**
+  - Renders a collapsible `32px` Shadow DOM bar (`Back`, `Forward`, `Reload`, hostname, `To PiP`, `Dock`, collapse chip) inside `type: 'popup'` windows, pushing content down with `padding-top: 32px` and restoring original padding when collapsed or docked.
 
 ---
 

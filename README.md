@@ -7,7 +7,7 @@
   <p>
     <img alt="Manifest V3" src="https://img.shields.io/badge/Manifest-V3-2563eb?style=flat-square" />
     <img alt="Zero Build" src="https://img.shields.io/badge/Build-Zero%20Build%20Step-10b981?style=flat-square" />
-    <img alt="Version" src="https://img.shields.io/badge/Version-1.1.0-4b5563?style=flat-square" />
+    <img alt="Version" src="https://img.shields.io/badge/Version-1.2.0-4b5563?style=flat-square" />
     <img alt="License MIT" src="https://img.shields.io/badge/License-MIT-6b7280?style=flat-square" />
   </p>
 </div>
@@ -38,7 +38,7 @@
 **Browser Floating Tab** provides three complementary ways to manage active tabs without losing your place:
 
 1. **Always-on-Top Mode (`Pin to PiP`)** — Uses the Chromium **Document Picture-in-Picture API** so selected tabs stay visible above other desktop windows while you work in an editor, terminal, or presentation.
-2. **Standalone Popup Mode (`Pop Out`)** — Moves a live tab into a clean native `type: 'popup'` window with zero overlay bars obstructing site headers, ideal for multi-window layouts or sites requiring full first-party cookies and top-level navigation.
+2. **Standalone Popup Mode (`Pop Out`)** — Moves a live tab into a native `type: 'popup'` window with a collapsible `32px` top bar (`Back`, `Forward`, `Reload`, hostname, `To PiP`, `Dock`, collapse chip) for multi-window layouts or sites requiring full first-party cookies.
 3. **One-Click Mode Switching & Docking** — Switch any tab between **PiP ↔ Popup** or return all floating tabs to their original windows and indices via **Dock All Tabs** (`Alt+Shift+M`).
 
 ---
@@ -48,6 +48,7 @@
 - **1-Click Launch & Auto-Minimize Controller:** Click the extension toolbar icon or right-click menu to open the floating Controller (`372×676`). Both **Pin to PiP** and **Pop Out** minimize the Controller automatically, and clicking outside the Controller minimizes it safely without tearing down an active PiP session.
 - **Context-Aware Right-Click Menu:** Right-click a tab (Chromium 150+) or anywhere on a page / extension icon for quick **Browser Floating Tab** actions: **To / Back from Popup Overlay**, **To / Back from PiP**, **Open Controller**, and **Dock All Floating Tabs**.
 - **Multi-Tab Always-on-Top Container + `+` Tab Picker:** Chromium limits browsers to one active Document PiP window per instance. Browser Floating Tab hosts multiple pinned tabs inside a shared PiP shell—click **`+`** inside PiP to pick any open browser tab from the live tab picker.
+- **Back / Forward History & Swipe Navigation:** Navigate cleanly inside both **PiP** (`[‹]` / `[›]` on the far-left of the PiP bar) and **Popup** (`[‹]` / `[›]` on the collapsible `32px` top bar). Buttons disable automatically when no history is available. Supports **two-finger trackpad horizontal swipe** at scroll edges, **`24px` left/right edge drag swipe** with chevron indicator inside PiP, and **`Cmd+[` / `Cmd+]`** (`Alt+ArrowLeft` / `Alt+ArrowRight`) shortcuts.
 - **Horizontal & Brave-Style Vertical Tabs in PiP:** Switch between a `36px` top **Horizontal** tab bar and a left **Vertical** icon rail. In Vertical mode, only site favicons show while idle (`44px`) and the rail expands smoothly (`196px`) on hover to reveal full titles and dock buttons without reflowing the embedded page.
 - **Right-Edge Auto-Quiet Dock:** An unobtrusive `8px` edge handle on web pages expands on hover into a quick **Pin** / **Popup** bar (vertically draggable, with global and per-site toggles in the Controller).
 - **Smart Tab Parking:** Tabs running inside PiP are automatically muted and grouped into a collapsed `"Floating"` Tab Group so audio never plays twice.
@@ -61,7 +62,7 @@ Zero build tools or Node.js required. Works on **Brave**, **Google Chrome**, **M
 
 ### Option A — Download Release Zip (Easiest)
 
-1. Download `browser-floating-tab-v1.1.0.zip` from [GitHub Releases](https://github.com/fandiidnaf/browser-floating-tab/releases).
+1. Download `browser-floating-tab-v1.2.0.zip` from [GitHub Releases](https://github.com/fandiidnaf/browser-floating-tab/releases).
 2. Extract the zip file to a folder on your computer.
 3. Open `brave://extensions` (or `chrome://extensions`).
 4. Enable **Developer mode** (top-right toggle).
@@ -83,6 +84,8 @@ Then open `brave://extensions` → enable **Developer mode** → **Load unpacked
 | :--- | :--- |
 | `Alt + Shift + P` | Float or dock the active tab (joins PiP if open, highlights edge trigger, or pops out based on default mode) |
 | `Alt + Shift + M` | **Dock All Tabs** — closes PiP and returns every floating tab to its original window & index |
+| `Cmd + [` / `Alt + Left` | Navigate **Back** inside PiP or Popup |
+| `Cmd + ]` / `Alt + Right` | Navigate **Forward** inside PiP or Popup |
 
 *(Shortcuts can be customized anytime at `brave://extensions/shortcuts`.)*
 
